@@ -76,6 +76,7 @@ catalogue-root/
         dcaf-tff-grid-v1-0001/
           metadata.yaml
           config.yaml
+          formation_times.h5
           raw/
             config.yaml
             code.out
@@ -83,6 +84,10 @@ catalogue-root/
             dcaf_output/
           derived/
 ```
+
+`formation_times.h5` is optional canonical particle inventory supplied by the
+collection adapter. It maps native particle keys to formation times in Myr so
+age-dependent analysis does not require the original runtime logs.
 
 Each collection has its own `simulations/` directory. We do not place all
 simulation codes and campaigns into one global simulations folder.

@@ -25,10 +25,11 @@ completed derived HDF5 files in the working location
 derived files in the original full catalogue
 ```
 
-The lite catalogue contains copied metadata, canonical configurations, and a
-SQLite index. It does not contain raw snapshots, but it may contain small raw
-support files declared by its collection configuration. Its `lite.yaml` records
-the exact source catalogue and collection from which it was imported.
+The lite catalogue contains copied metadata, canonical configurations,
+per-simulation `formation_times.h5` inventories when available, and a SQLite
+index. It does not contain raw snapshots, but it may contain small raw support
+files declared by its collection configuration. Its `lite.yaml` records the
+exact source catalogue and collection from which it was imported.
 
 ## 1. Import One Collection
 
@@ -54,6 +55,7 @@ The default root name is `catalogue`, so this creates:
         0001/
           metadata.yaml
           config.yaml
+          formation_times.h5
 ```
 
 The collection ID appears only below `collections/`. The root is always named
@@ -116,6 +118,9 @@ Raw snapshots are excluded, while any files declared under `lite.include` in
 the source `collection.yaml` are retained. The collection-level
 `snapshot-times.sqlite` inventory is also copied, so the lite catalogue can list
 available remote snapshots locally without starting CSFData on the source host.
+Each `formation_times.h5` file is ordinary non-raw catalogue inventory and is
+copied with its simulation, allowing cached snapshots to recover stellar ages
+without access to the source runtime logs.
 For a selected remote time series, the complete `series.h5` is staged locally
 and filtered there. Unrequested `particles.h5` files never cross the network.
 

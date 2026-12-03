@@ -16,6 +16,7 @@ from csfdata.catalogue.diagnostics import (
     DiagnosticField,
     write_collection_diagnostics,
 )
+from csfdata.catalogue.formation import read_formation_times
 from csfdata.catalogue.lite import (
     file_sha256,
     import_lite_collection,
@@ -55,6 +56,10 @@ optional_parameters: []
     snapshot = simulation / "raw" / "dcaf_output" / "stars_000.amuse"
     snapshot.parent.mkdir()
     snapshot.write_bytes(b"snapshot")
+    (snapshot.parent / "dcaf.log").write_text(
+        "2026-01-01 [INFO] [NEW_STAR] 0.500000 101 1.0\n",
+        encoding="utf-8",
+    )
     derived = simulation / "derived" / "diagnostics" / "test" / "v1"
     derived.mkdir(parents=True)
     (derived / "series.h5").write_bytes(b"derived")
@@ -68,6 +73,7 @@ optional_parameters: []
     assert (copied / "metadata.yaml").is_file()
     assert (copied / "config.yaml").is_file()
     assert (copied / "derived" / "diagnostics" / "test" / "v1" / "series.h5").is_file()
+    assert read_formation_times(copied) == {101: 0.5}
     assert not (copied / "raw").exists()
     assert (report.destination / "collections" / "grid" / "snapshot-times.sqlite").is_file()
     assert (report.destination / "registry.sqlite").is_file()

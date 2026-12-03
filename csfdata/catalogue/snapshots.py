@@ -1,8 +1,10 @@
-"""Maintain SQLite snapshot inventories and select cached raw snapshots.
+"""Maintain snapshot and stellar-formation inventories for collections.
 
 One ``snapshot-times.sqlite`` file belongs to each collection. It records the
 time, size, and relative path of every usable primary snapshot, allowing full
 and lite catalogues to select snapshots without reopening raw output files.
+The same refresh writes adapter-provided ``formation_times.h5`` files beside
+individual simulation metadata when that capability is available.
 """
 
 from __future__ import annotations
@@ -17,9 +19,11 @@ import subprocess
 
 import yaml
 
+from csfdata.adapters.base import SimulationAdapter
 from csfdata.adapters.dcaf import DcafAdapter
 from csfdata.catalogue.collection import read_collection_configuration
 from csfdata.catalogue.configuration import read_simulation_configuration
+from csfdata.catalogue.formation import write_formation_times
 from csfdata.catalogue.lite import file_sha256, is_lite_catalogue, read_lite_source
 from csfdata.catalogue.registry import find_simulations
 
@@ -64,6 +68,7 @@ class SnapshotTimeRefreshReport:
         inventory_path: Written ``snapshot-times.sqlite`` path.
         simulation_count: Number of indexed simulations inspected.
         snapshot_count: Number of usable snapshots recorded.
+        formation_record_count: Number of stellar formation records written.
         issues: Failures grouped by simulation ID.
     """
 
@@ -71,6 +76,7 @@ class SnapshotTimeRefreshReport:
     simulation_count: int
     snapshot_count: int
     issues: dict[str, tuple[str, ...]]
+    formation_record_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -157,7 +163,7 @@ def refresh_snapshot_times(
     collection_id: str,
     progress: Callable[[int, int, str], None] | None = None,
 ) -> SnapshotTimeRefreshReport:
-    """Read one full collection's raw snapshots and write its inventory.
+    """Refresh one collection's snapshot and stellar-formation inventories.
 
     Args:
         catalogue_root: Indexed full catalogue root containing the raw data.
@@ -184,16 +190,25 @@ def refresh_snapshot_times(
     if not collection_path.is_file():
         raise FileNotFoundError(f"Collection configuration is missing: {collection_path}")
     collection = read_collection_configuration(collection_path)
-    if collection.importer != "dcaf":
+    # Keep selection explicit until another supported adapter justifies a
+    # shared registration layer.
+    adapter_types: dict[str, type[SimulationAdapter]] = {"dcaf": DcafAdapter}
+    if collection.importer not in adapter_types:
         raise ValueError(f"Unsupported catalogue importer: {collection.importer}")
+    adapter_type = adapter_types[collection.importer]
 
     snapshots: dict[str, tuple[SnapshotTime, ...]] = {}
     issues: dict[str, tuple[str, ...]] = {}
+    formation_record_count = 0
     simulations = find_simulations(root, collection_id)
     for simulation_number, simulation in enumerate(simulations, start=1):
         if progress is not None:
             progress(simulation_number, len(simulations), simulation.simulation_id)
-        adapter = DcafAdapter(simulation.path / "raw")
+        adapter = adapter_type(simulation.path / "raw")
+        simulation_issues: list[str] = []
+
+        # Snapshot inventory and formation inventory are independent: preserve
+        # whichever source can be read when the other is incomplete.
         try:
             times = adapter.snapshot_times()
             records = tuple(
@@ -205,9 +220,23 @@ def refresh_snapshot_times(
                 for relative_path, time in times.items()
             )
         except (OSError, ValueError) as error:
-            issues[simulation.simulation_id] = (str(error),)
-            continue
-        snapshots[simulation.simulation_id] = records
+            simulation_issues.append(f"Snapshot times: {error}")
+        else:
+            snapshots[simulation.simulation_id] = records
+
+        try:
+            formation_times = adapter.stellar_formation_times()
+            write_formation_times(simulation.path, formation_times)
+        except NotImplementedError:
+            # Formation times are an optional adapter capability.
+            pass
+        except (OSError, ValueError) as error:
+            simulation_issues.append(f"Formation times: {error}")
+        else:
+            formation_record_count += len(formation_times)
+
+        if simulation_issues:
+            issues[simulation.simulation_id] = tuple(simulation_issues)
 
     inventory = SnapshotTimeInventory(
         collection_id,
@@ -274,6 +303,7 @@ def refresh_snapshot_times(
         len(simulations),
         sum(len(records) for records in snapshots.values()),
         issues,
+        formation_record_count,
     )
 
 

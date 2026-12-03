@@ -56,9 +56,11 @@ csfdata refresh-snapshot-times /path/to/catalogue
 ```
 
 For D-CAF, this operation opens every `.amuse` HDF5 snapshot and reads its
-stored model time. This is deliberately read-only, but can take substantial
-time for a large grid on a shared filesystem. The progress bar identifies the
-current collection and simulation.
+stored model time. It also asks the collection adapter for stellar formation
+times and writes each simulation's canonical `formation_times.h5`. For D-CAF,
+the adapter extracts those records from active `dcaf_output*/dcaf.log` files.
+This can take substantial time for a large grid on a shared filesystem. The
+progress bar identifies the current collection and simulation.
 
 For a long refresh on a login node, use `tmux` so the task survives a dropped
 terminal connection:
@@ -74,18 +76,19 @@ Detach with `Ctrl-b d`; later resume with:
 tmux attach -t csfdata-maintenance
 ```
 
-The refresh writes only
-`collections/<collection-id>/snapshot-times.sqlite`. It does not alter any
-simulation's `raw/` directory. If any snapshot cannot be read, the inventory
-still contains all successful entries, the command reports the affected
-simulations, and exits with a nonzero status. Correct the data or rerun the
-refresh when the source becomes readable.
+The refresh writes `collections/<collection-id>/snapshot-times.sqlite` and,
+when supported by the collection adapter,
+`simulations/<simulation-id>/formation_times.h5`. It does not alter any
+simulation's `raw/` directory. Snapshot and formation-time extraction are
+independent, so successful data are retained when the other source is
+unreadable. The command reports affected simulations and exits with a nonzero
+status; correct the source or rerun the refresh when it becomes readable.
 
 ## Update Lite Copies
 
 After refreshing a full collection, rerun its compatible lite import to copy
-the updated `snapshot-times.sqlite` and any newly available metadata or derived
-products:
+the updated `snapshot-times.sqlite`, missing `formation_times.h5` files, and any
+newly available metadata or derived products:
 
 ```bash
 csfdata import-lite /path/to/catalogue /path/to/working-directory \

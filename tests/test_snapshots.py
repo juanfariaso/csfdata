@@ -13,6 +13,7 @@ from csfdata.catalogue.configuration import (
     SimulationConfiguration,
     write_simulation_configuration,
 )
+from csfdata.catalogue.formation import read_formation_times
 from csfdata.catalogue.metadata import SimulationMetadata, write_simulation_metadata
 from csfdata.catalogue.lite import file_sha256
 from csfdata.catalogue.registry import index_catalogue
@@ -70,6 +71,11 @@ optional_parameters: []
             group.attrs["model_time"] = (
                 time * 365.242199 * 24.0 * 60.0 * 60.0 * 1.0e6
             )
+    (raw_output / "dcaf.log").write_text(
+        "2026-01-01 [INFO] [NEW_STAR] 0.500000 101 1.0\n"
+        "2026-01-01 [INFO] [NEW_STAR] 1.250000 102 2.0\n",
+        encoding="utf-8",
+    )
     index_catalogue(catalogue)
     progress: list[tuple[int, int, str]] = []
     refresh_snapshot_times(
@@ -83,6 +89,7 @@ optional_parameters: []
     inventory = read_snapshot_times(catalogue, "example-collection")
     assert [record.time for record in inventory.snapshots["0001"]] == [0.0, 10.0, 20.0]
     assert inventory.snapshots["0001"][-1].path == Path("raw/dcaf_output/stars_002.amuse")
+    assert read_formation_times(simulation) == {101: 0.5, 102: 1.25}
 
     manifest = tmp_path / "snapshots.yaml"
     assert main(

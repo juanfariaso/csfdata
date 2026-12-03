@@ -191,7 +191,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     refresh_snapshots_parser = subparsers.add_parser(
         "refresh-snapshot-times",
-        help="Read raw snapshots and refresh one collection's local time inventory.",
+        help=(
+            "Refresh snapshot times and adapter-provided stellar formation inventories."
+        ),
     )
     refresh_snapshots_parser.add_argument(
         "root",
@@ -509,7 +511,7 @@ def refresh_snapshot_times_command(
     collection_id: str | None = None,
     parser: argparse.ArgumentParser | None = None,
 ) -> int:
-    """Refresh and report one collection's durable snapshot-time inventory.
+    """Refresh and report durable snapshot and stellar-formation inventories.
 
     Args:
         catalogue_root: Indexed full catalogue root containing raw snapshots.
@@ -571,6 +573,7 @@ def refresh_snapshot_times_command(
         print(f"Collection: {report.inventory_path.parent.name}")
         print(f"Simulations inspected: {report.simulation_count}")
         print(f"Snapshots recorded: {report.snapshot_count}")
+        print(f"Formation records written: {report.formation_record_count}")
         print(f"Simulations with issues: {len(report.issues)}")
         print(f"Inventory: {report.inventory_path}")
     return 1 if any(report.issues for report in reports) else 0

@@ -91,6 +91,10 @@ def test_import_command_creates_a_local_catalogue_entry(
     output_root = run_root / "dcaf_output"
     output_root.mkdir()
     _write_snapshot(output_root / "stars_000.amuse", 0.0)
+    (output_root / "dcaf.log").write_text(
+        "2026-01-01 [INFO] [NEW_STAR] 0.000000 101 1.0\n",
+        encoding="utf-8",
+    )
     report_path = tmp_path / "validation-report.yaml"
     report_path.write_text(
         yaml.safe_dump(
@@ -166,6 +170,14 @@ optional_parameters: []
         / "simulations"
         / "0001"
         / "metadata.yaml"
+    ).is_file()
+    assert (
+        catalogue_root
+        / "collections"
+        / "dcaf-tff-grid-v1"
+        / "simulations"
+        / "0001"
+        / "formation_times.h5"
     ).is_file()
 
 
