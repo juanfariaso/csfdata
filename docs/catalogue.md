@@ -217,6 +217,11 @@ an import. Run `csfdata refresh-snapshot-times` after raw files change. Lite
 imports copy this small file, allowing snapshot selection without accessing the
 source server's Python environment.
 
+When a collection adapter provides stellar formation times, the same refresh
+also writes `formation_times.h5` beside each simulation's metadata. Lite imports
+copy these compact files, allowing cached snapshots to recover stellar ages
+without retaining the source runtime logs.
+
 Each collection can declare small raw support files that every lite copy keeps:
 
 ```yaml

@@ -39,6 +39,7 @@ plugins:
 
 nav:
   - Home: index.md
+  - Feature Status: features.md
   - Units: units.md
   - Command Line: command-line.md
   - Catalogue: catalogue.md

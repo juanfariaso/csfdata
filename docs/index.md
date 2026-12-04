@@ -16,6 +16,8 @@ Pandas interfaces for time-series and snapshot data.
 
 ## Documentation
 
+- [Feature Status](features.md) records the tested public capabilities currently
+  available in the backbone.
 - [Catalogue](catalogue.md) explains collections, simulation records, and the
   registry.
 - [Catalogue Workflow](catalogue-workflow.md) explains validation, import, and

@@ -48,8 +48,9 @@ scheduler or a manual restart workflow.
 
 ## List Snapshots
 
-The full catalogue creates `snapshot-times.sqlite` automatically after an import.
-Refresh it after raw output changes:
+After an import, the full catalogue automatically creates the collection-level
+`snapshot-times.sqlite` inventory and any adapter-supported per-simulation
+`formation_times.h5` inventories. Refresh them after raw output changes:
 
 ```bash
 csfdata refresh-snapshot-times /path/to/catalogue \
@@ -62,10 +63,10 @@ Omit `--collection` to refresh every collection in the catalogue:
 csfdata refresh-snapshot-times /path/to/catalogue
 ```
 
-The command writes usable entries even when a few snapshots cannot be read,
-then returns a nonzero status and reports those simulations. This lets the
-inventory remain useful while making incomplete data visible. While it runs,
-one updating terminal line shows the current collection and simulation.
+Snapshot-time and formation-time extraction are independent. The command keeps
+each successful result when the other source cannot be read, then returns a
+nonzero status and reports the affected simulations. While it runs, one
+updating terminal line shows the current collection and simulation.
 
 Select the nearest usable snapshot at one target time for every simulation
 matching a collection and repeated parameter filters:
